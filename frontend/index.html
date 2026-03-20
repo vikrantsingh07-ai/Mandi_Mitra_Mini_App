@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>मंडी मित्र</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --mud:#3D2B1F; --mud2:#5C3D2E; --soil:#8B5E3C; --soil2:#A67C5B;
+  --wheat:#D4A843; --wheat2:#F0C96A; --wheat3:#FEF3DC;
+  --green:#2A6B3C; --green2:#3A8F52; --green3:#C8EDD4;
+  --red:#C0392B; --red2:#FDECEA;
+  --sky:#1565A8; --sky2:#E3F0FA;
+  --bg:#FBF6EE; --surface:#FFFFFF; --card:#FFFDF8;
+  --border:#E8DFD0; --border2:#D4C4B0;
+  --r:16px; --rs:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;font-family:'Noto Sans Devanagari',sans-serif;background:var(--bg);color:var(--mud);overflow-x:hidden}
+
+.screen{display:none;min-height:100vh;flex-direction:column;animation:up .25s ease both}
+.screen.active{display:flex}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── ONBOARDING ─────────────────────────── */
+.ob-hero{
+  background:linear-gradient(160deg,var(--green) 0%,#1a3d28 100%);
+  padding:52px 24px 36px; text-align:center; position:relative; overflow:hidden;
+}
+.ob-hero::before{content:'';position:absolute;inset:0;
+  background-image:radial-gradient(circle at 20% 50%, rgba(255,255,255,.04) 0%,transparent 50%),
+  radial-gradient(circle at 80% 20%, rgba(255,255,255,.03) 0%,transparent 40%);
+}
+.ob-emoji{font-size:68px;line-height:1;display:block;margin-bottom:16px}
+.ob-title{font-family:'Baloo 2',cursive;font-size:32px;font-weight:800;color:#fff;line-height:1.2;margin-bottom:8px}
+.ob-sub{font-size:15px;color:rgba(255,255,255,.8);line-height:1.6}
+.ob-body{flex:1;padding:24px 20px;display:flex;flex-direction:column;gap:18px;overflow-y:auto;padding-bottom:32px}
+.ob-step{background:var(--wheat3);color:var(--soil);font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px;display:inline-block;letter-spacing:.04em}
+.ob-q{font-family:'Baloo 2',cursive;font-size:21px;font-weight:700;color:var(--mud);line-height:1.3}
+.ob-hint{font-size:14px;color:var(--soil2);margin-top:3px;line-height:1.5}
+.big-input{width:100%;padding:18px 20px;border:2px solid var(--border2);border-radius:var(--r);font-size:18px;font-family:'Noto Sans Devanagari',sans-serif;background:var(--surface);color:var(--mud);outline:none;transition:border-color .2s,box-shadow .2s}
+.big-input:focus{border-color:var(--green);box-shadow:0 0 0 4px rgba(42,107,60,.1)}
+.big-input::placeholder{color:var(--soil2);font-size:16px}
+.crop-grid-ob{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.crop-tile{background:var(--surface);border:2px solid var(--border);border-radius:var(--r);padding:14px 8px;text-align:center;cursor:pointer;transition:all .15s;user-select:none}
+.crop-tile:active{transform:scale(.93)}
+.crop-tile.sel{background:var(--green3);border-color:var(--green)}
+.crop-tile .ct-icon{font-size:28px;display:block;margin-bottom:6px}
+.crop-tile .ct-name{font-size:13px;font-weight:600;color:var(--mud)}
+.crop-tile.sel .ct-name{color:var(--green)}
+.dist-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.dist-tile{background:var(--surface);border:2px solid var(--border);border-radius:var(--rs);padding:14px 12px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:10px;user-select:none}
+.dist-tile:active{transform:scale(.96)}
+.dist-tile.sel{background:var(--sky2);border-color:var(--sky)}
+.dist-tile .di-icon{font-size:20px}
+.dist-tile .di-name{font-size:14px;font-weight:600;color:var(--mud)}
+.dist-tile.sel .di-name{color:var(--sky)}
+.gps-btn{width:100%;padding:16px;border-radius:var(--r);background:var(--sky2);border:2px dashed var(--sky);color:var(--sky);font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-big{width:100%;padding:18px;border-radius:var(--r);background:var(--green);color:#fff;border:none;font-family:'Baloo 2',cursive;font-size:18px;font-weight:700;cursor:pointer;letter-spacing:.02em;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-big:active{transform:scale(.98);opacity:.9}
+.btn-big:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── TOP BAR ──────────────────────────── */
+.top-bar{background:var(--green);padding:16px 20px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.top-left h1{font-family:'Baloo 2',cursive;font-size:21px;font-weight:800;color:#fff;line-height:1}
+.top-left p{font-size:12px;color:rgba(255,255,255,.75);margin-top:2px}
+.top-clock{background:rgba(255,255,255,.15);border-radius:10px;padding:7px 13px;text-align:center}
+.tc-time{font-family:'Baloo 2',cursive;font-size:19px;font-weight:700;color:#fff}
+.tc-date{font-size:10px;color:rgba(255,255,255,.7)}
+
+/* ── CROP BAR ─────────────────────────── */
+.crop-bar-wrap{background:var(--surface);border-bottom:2px solid var(--border);padding:10px 16px;flex-shrink:0}
+.crop-bar-label{font-size:11px;font-weight:700;color:var(--soil2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.crop-bar{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.crop-bar::-webkit-scrollbar{display:none}
+.cb-chip{flex-shrink:0;background:var(--bg);border:2px solid var(--border);border-radius:30px;padding:8px 14px;display:flex;align-items:center;gap:6px;cursor:pointer;transition:all .15s;white-space:nowrap;user-select:none}
+.cb-chip:active{transform:scale(.94)}
+.cb-chip.active{background:var(--green);border-color:var(--green)}
+.cb-chip .cc-icon{font-size:15px}
+.cb-chip .cc-name{font-size:13px;font-weight:600;color:var(--mud)}
+.cb-chip.active .cc-name{color:#fff}
+.cb-chip-edit{border-style:dashed}
+
+/* ── SCROLL AREA ──────────────────────── */
+.scroll-area{flex:1;overflow-y:auto;padding-bottom:80px;-webkit-overflow-scrolling:touch}
+
+/* ── STATS ────────────────────────────── */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 16px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--rs);padding:11px 8px;text-align:center}
+.stat-num{font-family:'Baloo 2',cursive;font-size:22px;font-weight:700;color:var(--green)}
+.stat-lbl{font-size:11px;color:var(--soil2);margin-top:1px;line-height:1.3}
+
+/* ── BEST BANNER ──────────────────────── */
+.best-banner{margin:4px 16px 2px;background:linear-gradient(135deg,var(--wheat3),#fffbf0);border:1.5px solid var(--wheat);border-radius:var(--r);padding:13px 15px;display:flex;gap:12px;align-items:center}
+.bb-icon{font-size:28px;line-height:1}
+.bb-lbl{font-size:11px;color:var(--soil2);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.bb-main{font-family:'Baloo 2',cursive;font-size:16px;font-weight:700;color:var(--mud);line-height:1.3;margin-top:2px}
+.bb-sub{font-size:12px;color:var(--soil);margin-top:1px}
+
+/* ── SECTION HEADER ───────────────────── */
+.sec-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px}
+.sec-title{font-family:'Baloo 2',cursive;font-size:17px;font-weight:700;color:var(--mud)}
+.sec-action{font-size:13px;color:var(--green);font-weight:600;cursor:pointer}
+
+/* ── MANDI CARD ───────────────────────── */
+.mandi-card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);overflow:hidden;margin:0 16px 12px}
+.mc-head{background:var(--green);padding:11px 15px;display:flex;align-items:center;justify-content:space-between}
+.mc-name{font-family:'Baloo 2',cursive;font-size:17px;font-weight:700;color:#fff}
+.mc-dist{font-size:12px;color:rgba(255,255,255,.8);margin-top:1px}
+.mc-badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.mc-km{background:rgba(255,255,255,.2);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px}
+.mc-best-badge{background:var(--wheat);color:var(--mud);font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px}
+.price-row{display:flex;align-items:center;padding:11px 15px;border-bottom:1px solid var(--bg)}
+.price-row:last-child{border-bottom:none}
+.pr-icon{font-size:22px;width:34px;flex-shrink:0}
+.pr-info{flex:1;min-width:0}
+.pr-name{font-size:15px;font-weight:600;color:var(--mud)}
+.pr-range{font-size:12px;color:var(--soil2);margin-top:1px}
+.pr-right{text-align:right;flex-shrink:0}
+.pr-modal{font-family:'Baloo 2',cursive;font-size:19px;font-weight:700;color:var(--mud)}
+.pr-unit{font-size:11px;color:var(--soil2)}
+.pr-change{font-size:12px;font-weight:700;margin-top:1px}
+.pr-change.up{color:var(--green)}
+.pr-change.dn{color:var(--red)}
+.pr-change.flat{color:var(--soil2)}
+
+/* ── SEARCH ───────────────────────────── */
+.search-wrap{padding:12px 16px 4px}
+.search-box{width:100%;padding:13px 16px 13px 44px;border:2px solid var(--border);border-radius:30px;font-size:15px;font-family:inherit;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238B5E3C' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") no-repeat 14px center;color:var(--mud);outline:none;transition:border-color .2s}
+.search-box:focus{border-color:var(--green)}
+.search-box::placeholder{color:var(--soil2)}
+
+/* ── ALL CROPS GRID ───────────────────── */
+.all-crops-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:10px 16px}
+.ac-card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:14px;cursor:pointer;transition:all .15s;user-select:none}
+.ac-card:active{transform:scale(.96)}
+.ac-card.my-crop{border-color:var(--green);background:var(--green3)}
+.ac-icon{font-size:26px;margin-bottom:5px}
+.ac-name{font-size:14px;font-weight:700;color:var(--mud)}
+.ac-price{font-family:'Baloo 2',cursive;font-size:18px;font-weight:700;color:var(--green);margin-top:2px}
+.ac-chg{font-size:12px;font-weight:700;margin-top:1px}
+.ac-chg.up{color:var(--green)} .ac-chg.dn{color:var(--red)} .ac-chg.flat{color:var(--soil2)}
+.ac-mandi{font-size:11px;color:var(--soil2)}
+.ac-card.my-crop .ac-name::after{content:' ✅'}
+
+/* ── ALERT CARD ───────────────────────── */
+.alert-card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);margin:0 16px 12px;overflow:hidden}
+.al-row{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--bg)}
+.al-row:last-child{border-bottom:none}
+.al-title{font-size:15px;font-weight:600;color:var(--mud)}
+.al-sub{font-size:12px;color:var(--soil2);margin-top:2px}
+.toggle{position:relative;width:52px;height:28px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.t-track{position:absolute;inset:0;border-radius:14px;background:var(--border2);cursor:pointer;transition:background .2s}
+.toggle input:checked+.t-track{background:var(--green)}
+.t-thumb{position:absolute;left:3px;top:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:transform .2s;pointer-events:none;box-shadow:0 2px 5px rgba(0,0,0,.2)}
+.toggle input:checked~.t-thumb{transform:translateX(24px)}
+.price-limit-row{padding:16px;border-top:1px solid var(--bg)}
+.pl-label{font-size:14px;font-weight:600;color:var(--mud);margin-bottom:10px}
+.pl-inputs{display:flex;gap:8px;align-items:center}
+.pl-input{flex:1;padding:10px 14px;border:2px solid var(--border);border-radius:10px;font-size:16px;font-family:inherit;color:var(--mud);background:var(--bg);outline:none;transition:border-color .2s}
+.pl-input:focus{border-color:var(--green)}
+.pl-btn{padding:10px 16px;background:var(--green);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
+
+/* ── PROFILE ──────────────────────────── */
+.profile-hero{background:linear-gradient(135deg,var(--green),var(--mud));padding:30px 20px 26px;display:flex;align-items:center;gap:16px;flex-shrink:0}
+.p-avatar{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0}
+.p-name{font-family:'Baloo 2',cursive;font-size:22px;font-weight:800;color:#fff}
+.p-loc{font-size:13px;color:rgba(255,255,255,.75);margin-top:3px}
+.p-badge{background:var(--wheat);color:var(--mud);font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;display:inline-block;margin-top:8px}
+.prof-card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);margin:16px;overflow:hidden}
+.ps-item{display:flex;align-items:center;gap:14px;padding:15px 16px;border-bottom:1px solid var(--bg);cursor:pointer}
+.ps-item:last-child{border-bottom:none}
+.ps-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ps-icon.g{background:var(--green3)} .ps-icon.y{background:var(--wheat3)} .ps-icon.b{background:var(--sky2)}
+.ps-label{font-size:12px;color:var(--soil2)}
+.ps-val{font-size:14px;font-weight:600;color:var(--mud);margin-top:1px}
+.ps-arrow{font-size:18px;color:var(--border2);margin-left:auto}
+.profile-btns{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
+.btn-outline{width:100%;padding:15px;border-radius:var(--r);font-size:16px;font-weight:700;font-family:'Baloo 2',cursive;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .15s}
+.btn-outline:active{transform:scale(.98)}
+.btn-outline.yellow{background:var(--wheat3);border:2px solid var(--wheat);color:var(--mud)}
+.btn-outline.red{background:var(--red2);border:2px solid var(--red);color:var(--red)}
+
+/* ── BOTTOM NAV ───────────────────────── */
+.bnav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:2px solid var(--border);display:flex;z-index:200;padding-bottom:env(safe-area-inset-bottom)}
+.bn-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 0 8px;gap:2px;cursor:pointer;border:none;background:none;font-family:inherit;color:var(--soil2);font-size:10px;font-weight:700;transition:color .15s;letter-spacing:.02em;text-transform:uppercase}
+.bn-item.active{color:var(--green)}
+.bn-icon{font-size:21px;line-height:1}
+
+/* ── LOADING / EMPTY ──────────────────── */
+.loading-wrap{display:flex;flex-direction:column;align-items:center;padding:48px 20px;gap:14px;color:var(--soil2)}
+.spin{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-wrap{padding:48px 20px;text-align:center;color:var(--soil2)}
+.empty-icon{font-size:52px;margin-bottom:12px}
+.empty-txt{font-size:15px;line-height:1.7}
+.source-note{text-align:center;font-size:11px;color:var(--soil2);padding:8px 0 4px}
+
+/* ── TOAST ────────────────────────────── */
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--mud);color:#fff;padding:12px 24px;border-radius:30px;font-size:14px;font-weight:600;opacity:0;transition:all .3s;z-index:999;white-space:nowrap;pointer-events:none;max-width:90%}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── API STATUS ───────────────────────── */
+.api-status{display:flex;align-items:center;gap:6px;padding:8px 16px;font-size:12px;color:var(--soil2)}
+.api-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.api-dot.live{background:var(--green)} .api-dot.mock{background:var(--wheat)} .api-dot.offline{background:var(--red)}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- ══════════════════════════════════════
+     ONBOARDING SCREEN
+══════════════════════════════════════ -->
+<div class="screen active" id="screen-ob">
+
+  <!-- Step 1: Name -->
+  <div id="ob1">
+    <div class="ob-hero">
+      <span class="ob-emoji">🌾</span>
+      <h1 class="ob-title">मंडी मित्र</h1>
+      <p class="ob-sub">रोज़ ताज़े मंडी भाव — बिल्कुल मुफ़्त<br>data.gov.in से सीधे आपके फ़ोन पर</p>
+    </div>
+    <div class="ob-body">
+      <span class="ob-step">चरण 1 / 3 — नाम</span>
+      <div>
+        <p class="ob-q">किसान भाई, आपका नाम?</p>
+        <p class="ob-hint">हम आपको नाम से बुलाएँगे</p>
+      </div>
+      <input class="big-input" id="ob-name" type="text" placeholder="पहला नाम लिखें…" maxlength="25" oninput="checkName()"/>
+      <button class="btn-big" id="ob-name-btn" onclick="goOb2()" disabled>आगे बढ़ें →</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Crops -->
+  <div id="ob2" style="display:none">
+    <div class="ob-hero" style="padding:28px 24px">
+      <span class="ob-emoji" style="font-size:44px">🌱</span>
+      <h1 class="ob-title" style="font-size:22px">आप क्या उगाते हैं?</h1>
+      <p class="ob-sub">बाद में कभी भी बदल सकते हैं</p>
+    </div>
+    <div class="ob-body">
+      <span class="ob-step">चरण 2 / 3 — फसलें</span>
+      <div>
+        <p class="ob-q">अपनी फसलें चुनें</p>
+        <p class="ob-hint">एक या ज़्यादा — जितनी चाहें</p>
+      </div>
+      <div class="crop-grid-ob" id="ob-crop-grid">
+        <div class="crop-tile" data-id="wheat"  onclick="obCrop(this)"><span class="ct-icon">🌾</span><span class="ct-name">गेहूँ</span></div>
+        <div class="crop-tile" data-id="maize"  onclick="obCrop(this)"><span class="ct-icon">🌽</span><span class="ct-name">मक्का</span></div>
+        <div class="crop-tile" data-id="chana"  onclick="obCrop(this)"><span class="ct-icon">🫘</span><span class="ct-name">चना</span></div>
+        <div class="crop-tile" data-id="sarso"  onclick="obCrop(this)"><span class="ct-icon">🌿</span><span class="ct-name">सरसों</span></div>
+        <div class="crop-tile" data-id="tomato" onclick="obCrop(this)"><span class="ct-icon">🍅</span><span class="ct-name">टमाटर</span></div>
+        <div class="crop-tile" data-id="onion"  onclick="obCrop(this)"><span class="ct-icon">🧅</span><span class="ct-name">प्याज़</span></div>
+        <div class="crop-tile" data-id="potato" onclick="obCrop(this)"><span class="ct-icon">🥔</span><span class="ct-name">आलू</span></div>
+        <div class="crop-tile" data-id="moong"  onclick="obCrop(this)"><span class="ct-icon">🌙</span><span class="ct-name">मूँग</span></div>
+        <div class="crop-tile" data-id="urad"   onclick="obCrop(this)"><span class="ct-icon">🫛</span><span class="ct-name">उड़द</span></div>
+        <div class="crop-tile" data-id="rice"   onclick="obCrop(this)"><span class="ct-icon">🍚</span><span class="ct-name">चावल</span></div>
+        <div class="crop-tile" data-id="bajra"  onclick="obCrop(this)"><span class="ct-icon">🌵</span><span class="ct-name">बाजरा</span></div>
+        <div class="crop-tile" data-id="jowar"  onclick="obCrop(this)"><span class="ct-icon">🌻</span><span class="ct-name">ज्वार</span></div>
+      </div>
+      <button class="btn-big" id="ob-crop-btn" onclick="goOb3()" disabled>आगे बढ़ें →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Location -->
+  <div id="ob3" style="display:none">
+    <div class="ob-hero" style="padding:28px 24px">
+      <span class="ob-emoji" style="font-size:44px">📍</span>
+      <h1 class="ob-title" style="font-size:22px">आप कहाँ के हैं?</h1>
+      <p class="ob-sub">नज़दीकी मंडियाँ ढूँढेंगे</p>
+    </div>
+    <div class="ob-body">
+      <span class="ob-step">चरण 3 / 3 — जगह</span>
+      <div>
+        <p class="ob-q">अपना जिला चुनें</p>
+        <p class="ob-hint">या GPS से सटीक जगह दें</p>
+      </div>
+      <div class="dist-grid">
+        <div class="dist-tile" onclick="obDist(this,'banda',25.4769,80.3400)"><span class="di-icon">🏘</span><span class="di-name">बाँदा</span></div>
+        <div class="dist-tile" onclick="obDist(this,'lucknow',26.8467,80.9462)"><span class="di-icon">🏙</span><span class="di-name">लखनऊ</span></div>
+        <div class="dist-tile" onclick="obDist(this,'kanpur',26.4499,80.3319)"><span class="di-icon">🏭</span><span class="di-name">कानपुर</span></div>
+        <div class="dist-tile" onclick="obDist(this,'agra',27.1767,78.0081)"><span class="di-icon">🕌</span><span class="di-name">आगरा</span></div>
+        <div class="dist-tile" onclick="obDist(this,'varanasi',25.3176,82.9739)"><span class="di-icon">⛪</span><span class="di-name">वाराणसी</span></div>
+        <div class="dist-tile" onclick="obDist(this,'jhansi',25.4484,78.5685)"><span class="di-icon">🏰</span><span class="di-name">झाँसी</span></div>
+        <div class="dist-tile" onclick="obDist(this,'gorakhpur',26.7606,83.3732)"><span class="di-icon">🌳</span><span class="di-name">गोरखपुर</span></div>
+        <div class="dist-tile" onclick="obDist(this,'mathura',27.4924,77.6737)"><span class="di-icon">🌸</span><span class="di-name">मथुरा</span></div>
+      </div>
+      <button class="gps-btn" id="gps-btn" onclick="getGPS()">📍 GPS से अपनी जगह लें</button>
+      <button class="btn-big" id="ob-loc-btn" onclick="finishOb()" disabled>✅ मंडी भाव देखें!</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MAIN — BHAV TAB
+══════════════════════════════════════ -->
+<div class="screen" id="screen-main">
+  <div class="top-bar">
+    <div class="top-left">
+      <h1 id="greet-name">नमस्ते! 🌾</h1>
+      <p id="greet-sub">आज के ताज़े भाव</p>
+    </div>
+    <div class="top-clock">
+      <div class="tc-time" id="clock">–:–</div>
+      <div class="tc-date" id="clock-date">–</div>
+    </div>
+  </div>
+
+  <div class="crop-bar-wrap">
+    <div class="crop-bar-label">👇 फसल चुनें या बदलें</div>
+    <div class="crop-bar" id="crop-bar"></div>
+  </div>
+
+  <div class="scroll-area">
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="stat-mandis">–</div><div class="stat-lbl">मंडियाँ मिलीं</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-crops">–</div><div class="stat-lbl">फसलें देख रहे</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-time">6:00</div><div class="stat-lbl">आखरी अपडेट</div></div>
+    </div>
+
+    <div class="best-banner" id="best-banner" style="display:none">
+      <div class="bb-icon">🏆</div>
+      <div>
+        <div class="bb-lbl">आज सबसे ऊँचा भाव</div>
+        <div class="bb-main" id="bb-main">–</div>
+        <div class="bb-sub" id="bb-sub">–</div>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <span class="sec-title">नज़दीकी मंडियाँ</span>
+      <span class="sec-action" onclick="refreshPrices()">🔄 ताज़ा करें</span>
+    </div>
+
+    <div id="prices-area">
+      <div class="loading-wrap"><div class="spin"></div><span>भाव खोज रहे हैं…</span></div>
+    </div>
+
+    <div class="api-status" id="api-status" style="display:none">
+      <div class="api-dot" id="api-dot"></div>
+      <span id="api-msg"></span>
+    </div>
+    <div class="source-note">📊 स्रोत: data.gov.in / Agmarknet</div>
+  </div>
+
+  <nav class="bnav">
+    <button class="bn-item active" id="bn1-bhav"    onclick="switchTab('bhav')"><span class="bn-icon">🌾</span>भाव</button>
+    <button class="bn-item"        id="bn1-sabji"   onclick="switchTab('sabji')"><span class="bn-icon">🥦</span>सब्ज़ी</button>
+    <button class="bn-item"        id="bn1-alert"   onclick="switchTab('alert')"><span class="bn-icon">🔔</span>अलर्ट</button>
+    <button class="bn-item"        id="bn1-profile" onclick="switchTab('profile')"><span class="bn-icon">👤</span>मैं</button>
+  </nav>
+</div>
+
+<!-- ══════════════════════════════════════
+     SABJI — ALL CROPS TAB
+══════════════════════════════════════ -->
+<div class="screen" id="screen-sabji">
+  <div class="top-bar">
+    <div class="top-left">
+      <h1>सब फसलें</h1>
+      <p>किसी का भी भाव देखें</p>
+    </div>
+  </div>
+  <div class="scroll-area">
+    <div class="search-wrap">
+      <input class="search-box" type="text" placeholder="फसल खोजें जैसे: गेहूँ, प्याज़…" oninput="filterCrops(this.value)"/>
+    </div>
+    <div class="sec-head" style="padding-top:10px">
+      <span class="sec-title">सभी फसलें</span>
+      <span class="sec-action" id="sabji-tip">दबाएँ → अपनी सूची में जोड़ें</span>
+    </div>
+    <div class="all-crops-grid" id="all-crops-grid">
+      <div class="loading-wrap" style="grid-column:span 2"><div class="spin"></div><span>लोड हो रहा है…</span></div>
+    </div>
+  </div>
+  <nav class="bnav">
+    <button class="bn-item"        id="bn2-bhav"    onclick="switchTab('bhav')"><span class="bn-icon">🌾</span>भाव</button>
+    <button class="bn-item active" id="bn2-sabji"   onclick="switchTab('sabji')"><span class="bn-icon">🥦</span>सब्ज़ी</button>
+    <button class="bn-item"        id="bn2-alert"   onclick="switchTab('alert')"><span class="bn-icon">🔔</span>अलर्ट</button>
+    <button class="bn-item"        id="bn2-profile" onclick="switchTab('profile')"><span class="bn-icon">👤</span>मैं</button>
+  </nav>
+</div>
+
+<!-- ══════════════════════════════════════
+     ALERT TAB
+══════════════════════════════════════ -->
+<div class="screen" id="screen-alert">
+  <div class="top-bar">
+    <div class="top-left"><h1>अलर्ट सेटिंग 🔔</h1><p>कब और कैसे सूचना मिले</p></div>
+  </div>
+  <div class="scroll-area">
+    <div class="sec-head"><span class="sec-title">रोज़ाना सूचनाएँ</span></div>
+    <div class="alert-card">
+      <div class="al-row">
+        <div><div class="al-title">सुबह की भाव सूचना</div><div class="al-sub">रोज़ सुबह 6:00 बजे</div></div>
+        <label class="toggle"><input type="checkbox" id="al-morning" checked onchange="saveAlerts()"/><div class="t-track"></div><div class="t-thumb"></div></label>
+      </div>
+      <div class="al-row">
+        <div><div class="al-title">भाव में बड़ा बदलाव</div><div class="al-sub">10% से ज़्यादा उतार-चढ़ाव</div></div>
+        <label class="toggle"><input type="checkbox" id="al-spike" onchange="saveAlerts()"/><div class="t-track"></div><div class="t-thumb"></div></label>
+      </div>
+      <div class="al-row">
+        <div><div class="al-title">साप्ताहिक रिपोर्ट</div><div class="al-sub">रविवार को हफ़्ते का सारांश</div></div>
+        <label class="toggle"><input type="checkbox" id="al-weekly" onchange="saveAlerts()"/><div class="t-track"></div><div class="t-thumb"></div></label>
+      </div>
+    </div>
+
+    <div class="sec-head"><span class="sec-title">भाव सीमा अलर्ट</span></div>
+    <div class="alert-card">
+      <div class="price-limit-row" id="price-limits-wrap"></div>
+    </div>
+
+    <div style="margin:4px 16px 16px;background:var(--green3);border:1.5px solid var(--green);border-radius:var(--r);padding:14px 16px;font-size:14px;color:var(--green);line-height:1.7">
+      ✅ आपका सुबह <strong>6:00 बजे</strong> का अलर्ट चालू है।<br>
+      कल सुबह ताज़ा भाव आपके पास आएगा।
+    </div>
+  </div>
+  <nav class="bnav">
+    <button class="bn-item"        id="bn3-bhav"    onclick="switchTab('bhav')"><span class="bn-icon">🌾</span>भाव</button>
+    <button class="bn-item"        id="bn3-sabji"   onclick="switchTab('sabji')"><span class="bn-icon">🥦</span>सब्ज़ी</button>
+    <button class="bn-item active" id="bn3-alert"   onclick="switchTab('alert')"><span class="bn-icon">🔔</span>अलर्ट</button>
+    <button class="bn-item"        id="bn3-profile" onclick="switchTab('profile')"><span class="bn-icon">👤</span>मैं</button>
+  </nav>
+</div>
+
+<!-- ══════════════════════════════════════
+     PROFILE TAB
+══════════════════════════════════════ -->
+<div class="screen" id="screen-profile">
+  <div class="scroll-area" style="padding-bottom:80px">
+    <div class="profile-hero">
+      <div class="p-avatar">👨‍🌾</div>
+      <div>
+        <div class="p-name" id="pf-name">–</div>
+        <div class="p-loc"  id="pf-loc">–</div>
+        <span class="p-badge" id="pf-badge">– फसलें</span>
+      </div>
+    </div>
+    <div class="prof-card">
+      <div class="ps-item" onclick="showToast('जिला बदलने के लिए प्रोफाइल रीसेट करें')">
+        <div class="ps-icon g">📍</div>
+        <div><div class="ps-label">जिला</div><div class="ps-val" id="pf-dist">–</div></div>
+        <div class="ps-arrow">›</div>
+      </div>
+      <div class="ps-item" onclick="switchTab('sabji')">
+        <div class="ps-icon y">🌾</div>
+        <div><div class="ps-label">मेरी फसलें</div><div class="ps-val" id="pf-crops">–</div></div>
+        <div class="ps-arrow">›</div>
+      </div>
+      <div class="ps-item">
+        <div class="ps-icon b">📊</div>
+        <div><div class="ps-label">डेटा स्रोत</div><div class="ps-val">data.gov.in / Agmarknet</div></div>
+      </div>
+      <div class="ps-item">
+        <div class="ps-icon g">🆔</div>
+        <div><div class="ps-label">Telegram ID</div><div class="ps-val" id="pf-tid">–</div></div>
+      </div>
+    </div>
+    <div class="profile-btns">
+      <button class="btn-outline yellow" onclick="switchTab('sabji')">🥦 नई फसल का भाव देखें</button>
+      <button class="btn-outline red"    onclick="confirmReset()">🔄 प्रोफाइल रीसेट करें</button>
+    </div>
+  </div>
+  <nav class="bnav">
+    <button class="bn-item"        id="bn4-bhav"    onclick="switchTab('bhav')"><span class="bn-icon">🌾</span>भाव</button>
+    <button class="bn-item"        id="bn4-sabji"   onclick="switchTab('sabji')"><span class="bn-icon">🥦</span>सब्ज़ी</button>
+    <button class="bn-item"        id="bn4-alert"   onclick="switchTab('alert')"><span class="bn-icon">🔔</span>अलर्ट</button>
+    <button class="bn-item active" id="bn4-profile" onclick="switchTab('profile')"><span class="bn-icon">👤</span>मैं</button>
+  </nav>
+</div>
+
+<!-- ══════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════ -->
+<script>
+// ── CONFIG ───────────────────────────────────────────
+// Same domain — frontend aur backend dono ek hi Railway URL par hain
+const BACKEND = window.location.hostname === 'localhost'
+  ? 'http://localhost:8000'
+  : '';
+
+// ── CROP DEFINITIONS ─────────────────────────────────
+const CROPS = {
+  wheat:  {hi:'गेहूँ',    icon:'🌾'},
+  maize:  {hi:'मक्का',   icon:'🌽'},
+  chana:  {hi:'चना',     icon:'🫘'},
+  sarso:  {hi:'सरसों',   icon:'🌿'},
+  tomato: {hi:'टमाटर',  icon:'🍅'},
+  onion:  {hi:'प्याज़',  icon:'🧅'},
+  potato: {hi:'आलू',    icon:'🥔'},
+  moong:  {hi:'मूँग',    icon:'🌙'},
+  urad:   {hi:'उड़द',    icon:'🫛'},
+  rice:   {hi:'चावल',   icon:'🍚'},
+  soybean:{hi:'सोयाबीन',icon:'🟡'},
+  cotton: {hi:'कपास',   icon:'☁️'},
+  bajra:  {hi:'बाजरा',  icon:'🌵'},
+  jowar:  {hi:'ज्वार',   icon:'🌻'},
+};
+
+// ── APP STATE ─────────────────────────────────────────
+let S = {
+  tid:'', name:'', lat:null, lng:null,
+  district:'', districtLabel:'',
+  crops:[], activeCrop:'all',
+  alerts:{morning:true, spike:false, weekly:false},
+  priceLimits:{}
+};
+
+// ── TELEGRAM INIT ─────────────────────────────────────
+const TG = window.Telegram?.WebApp;
+if(TG){ TG.ready(); TG.expand(); }
+const tgUser = TG?.initDataUnsafe?.user;
+if(tgUser?.id)   S.tid  = String(tgUser.id);
+if(tgUser?.first_name) S.name = tgUser.first_name;
+
+// ── BOOT ─────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('mm3');
+  if(saved){
+    try{ S = {...S, ...JSON.parse(saved)}; }catch(e){}
+    startMain();
+  }
+  startClock();
+});
+
+// ── CLOCK ─────────────────────────────────────────────
+function startClock(){
+  const DAYS   = ['रवि','सोम','मंगल','बुध','गुरु','शुक्र','शनि'];
+  const MONTHS = ['जन','फर','मार','अप्र','मई','जून','जुल','अग','सित','अक्ट','नव','दिस'];
+  function tick(){
+    const n = new Date();
+    const hh = n.getHours().toString().padStart(2,'0');
+    const mm = n.getMinutes().toString().padStart(2,'0');
+    document.querySelectorAll('#clock').forEach(e => e.textContent = hh+':'+mm);
+    document.querySelectorAll('#clock-date').forEach(e =>
+      e.textContent = DAYS[n.getDay()]+', '+n.getDate()+' '+MONTHS[n.getMonth()]);
+  }
+  tick(); setInterval(tick, 30000);
+}
+
+// ── SCREENS ──────────────────────────────────────────
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── TOAST ─────────────────────────────────────────────
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── ONBOARDING ────────────────────────────────────────
+function checkName(){
+  document.getElementById('ob-name-btn').disabled =
+    document.getElementById('ob-name').value.trim().length < 2;
+}
+function goOb2(){
+  S.name = document.getElementById('ob-name').value.trim();
+  document.getElementById('ob1').style.display = 'none';
+  document.getElementById('ob2').style.display = 'block';
+}
+function obCrop(el){
+  const id = el.dataset.id;
+  el.classList.toggle('sel');
+  const i = S.crops.indexOf(id);
+  if(i===-1) S.crops.push(id); else S.crops.splice(i,1);
+  document.getElementById('ob-crop-btn').disabled = S.crops.length === 0;
+}
+function goOb3(){
+  document.getElementById('ob2').style.display = 'none';
+  document.getElementById('ob3').style.display = 'block';
+}
+function obDist(el, id, lat, lng){
+  document.querySelectorAll('.dist-tile').forEach(d => d.classList.remove('sel'));
+  el.classList.add('sel');
+  S.lat = lat; S.lng = lng; S.district = id;
+  S.districtLabel = el.querySelector('.di-name').textContent;
+  document.getElementById('ob-loc-btn').disabled = false;
+}
+function getGPS(){
+  const btn = document.getElementById('gps-btn');
+  btn.textContent = '⏳ जगह मिल रही है…'; btn.disabled = true;
+  navigator.geolocation?.getCurrentPosition(p => {
+    S.lat = p.coords.latitude; S.lng = p.coords.longitude;
+    S.district = 'gps'; S.districtLabel = 'आपकी GPS जगह';
+    btn.textContent = '✅ जगह मिल गई!';
+    document.getElementById('ob-loc-btn').disabled = false;
+  }, () => {
+    btn.textContent = '❌ GPS नहीं मिला — जिला चुनें'; btn.disabled = false;
+  });
+}
+async function finishOb(){
+  if(!S.tid) S.tid = 'user_' + Date.now();
+  localStorage.setItem('mm3', JSON.stringify(S));
+  // Save to backend
+  try{
+    await fetch(`${BACKEND}/users/`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        telegram_id: S.tid, name: S.name, lat: S.lat, lng: S.lng,
+        district: S.district, district_label: S.districtLabel,
+        crops: S.crops, alerts_on: true
+      })
+    });
+  }catch(e){ console.warn('Backend save failed, continuing offline'); }
+  startMain();
+}
+
+// ── START MAIN APP ─────────────────────────────────────
+function startMain(){
+  showScreen('screen-main');
+  document.getElementById('greet-name').textContent = 'नमस्ते, ' + S.name + ' जी! 🌾';
+  document.getElementById('stat-crops').textContent = S.crops.length;
+  buildCropBar();
+  loadPrices();
+  buildPriceLimits();
+}
+
+// ── CROP BAR ───────────────────────────────────────────
+function buildCropBar(){
+  const bar = document.getElementById('crop-bar');
+  bar.innerHTML = '';
+
+  // "Sab" chip
+  const all = document.createElement('div');
+  all.className = 'cb-chip' + (S.activeCrop==='all' ? ' active':'');
+  all.innerHTML = '<span class="cc-icon">🌾</span><span class="cc-name">सब</span>';
+  all.onclick = () => { S.activeCrop='all'; buildCropBar(); loadPrices(); };
+  bar.appendChild(all);
+
+  // One chip per selected crop
+  S.crops.forEach(cid => {
+    const c = CROPS[cid]; if(!c) return;
+    const el = document.createElement('div');
+    el.className = 'cb-chip' + (S.activeCrop===cid ? ' active':'');
+    el.innerHTML = `<span class="cc-icon">${c.icon}</span><span class="cc-name">${c.hi}</span>`;
+    el.onclick = () => { S.activeCrop=cid; buildCropBar(); loadPrices(); };
+    bar.appendChild(el);
+  });
+
+  // Edit button
+  const edit = document.createElement('div');
+  edit.className = 'cb-chip cb-chip-edit';
+  edit.innerHTML = '<span class="cc-icon">✏️</span><span class="cc-name">बदलें</span>';
+  edit.onclick = () => switchTab('sabji');
+  bar.appendChild(edit);
+}
+
+// ── LOAD PRICES FROM BACKEND ────────────────────────────
+async function loadPrices(){
+  const area = document.getElementById('prices-area');
+  area.innerHTML = '<div class="loading-wrap"><div class="spin"></div><span>मंडी भाव खोज रहे हैं…</span></div>';
+  document.getElementById('best-banner').style.display = 'none';
+
+  const cropKeys = S.activeCrop==='all' ? S.crops : [S.activeCrop];
+  if(!cropKeys.length){
+    area.innerHTML = '<div class="empty-wrap"><div class="empty-icon">🌾</div><div class="empty-txt">कोई फसल नहीं चुनी।<br>ऊपर "बदलें" दबाएँ।</div></div>';
+    return;
+  }
+
+  let data;
+  try{
+    const url = `${BACKEND}/prices/?lat=${S.lat}&lng=${S.lng}&crops=${cropKeys.join(',')}&limit=5`;
+    const res = await fetch(url, {signal: AbortSignal.timeout(10000)});
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    data = await res.json();
+    setApiStatus('live', 'लाइव डेटा — data.gov.in');
+  }catch(e){
+    console.warn('Backend error:', e.message, '— using mock');
+    data = buildMockData(cropKeys);
+    setApiStatus('mock', 'ऑफ़लाइन मोड (mock डेटा)');
+  }
+
+  renderPrices(data);
+  document.getElementById('stat-time').textContent =
+    new Date().getHours()+':'+new Date().getMinutes().toString().padStart(2,'0');
+}
+
+function refreshPrices(){ showToast('🔄 ताज़ा हो रहा है…'); loadPrices(); }
+
+function setApiStatus(type, msg){
+  const wrap = document.getElementById('api-status');
+  const dot  = document.getElementById('api-dot');
+  const txt  = document.getElementById('api-msg');
+  wrap.style.display = 'flex';
+  dot.className = 'api-dot ' + type;
+  txt.textContent = msg;
+}
+
+// ── RENDER PRICES ──────────────────────────────────────
+function renderPrices(data){
+  const area = document.getElementById('prices-area');
+  const NUMS = ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣'];
+  let html = '';
+
+  data.mandis?.forEach((m, mi) => {
+    if(!m.prices?.length) return;
+    let rows = '';
+    m.prices.forEach(p => {
+      const chg = parseFloat(p.change_pct || 0);
+      const chgCls = chg>0.5?'up':chg<-0.5?'dn':'flat';
+      const chgTxt = chg>0.5?`▲ ${chg}%`:chg<-0.5?`▼ ${Math.abs(chg)}%`:'– 0%';
+      rows += `<div class="price-row">
+        <div class="pr-icon">${p.icon||CROPS[p.crop]?.icon||'🌱'}</div>
+        <div class="pr-info">
+          <div class="pr-name">${p.hindi_name}</div>
+          <div class="pr-range">न्यूनतम ₹${Math.round(p.min_price).toLocaleString('en-IN')} — अधिकतम ₹${Math.round(p.max_price).toLocaleString('en-IN')}</div>
+        </div>
+        <div class="pr-right">
+          <div class="pr-modal">₹${Math.round(p.modal_price).toLocaleString('en-IN')}</div>
+          <div class="pr-unit">प्रति क्विंटल</div>
+          <div class="pr-change ${chgCls}">${chgTxt}</div>
+        </div>
+      </div>`;
+    });
+    html += `<div class="mandi-card">
+      <div class="mc-head">
+        <div>
+          <div class="mc-name">${NUMS[mi]||'•'} ${m.mandi_name} मंडी</div>
+          <div class="mc-dist">${m.district} जिला, UP</div>
+        </div>
+        <div class="mc-badges">
+          <div class="mc-km">${m.distance_km} km</div>
+          ${mi===0?'<div class="mc-best-badge">🏆 सबसे नज़दीक</div>':''}
+        </div>
+      </div>
+      <div>${rows}</div>
+    </div>`;
+  });
+
+  if(!html){
+    html = '<div class="empty-wrap"><div class="empty-icon">🤔</div><div class="empty-txt">कोई भाव नहीं मिला।<br>कनेक्शन जाँचें और फिर कोशिश करें।</div></div>';
+  }
+  area.innerHTML = html;
+  document.getElementById('stat-mandis').textContent = data.total_mandis || data.mandis?.length || 0;
+
+  // Best price banner
+  const bp = data.best_price;
+  if(bp?.mandi){
+    document.getElementById('best-banner').style.display = 'flex';
+    document.getElementById('bb-main').textContent = `${bp.mandi} मंडी में ${bp.crop_hi||bp.crop}`;
+    document.getElementById('bb-sub').textContent  = `₹${Math.round(bp.price).toLocaleString('en-IN')}/क्विंटल — आज का सर्वोच्च भाव`;
+  }
+}
+
+// ── MOCK DATA (offline fallback) ───────────────────────
+function buildMockData(cropKeys){
+  const BASE = {
+    wheat:{min:2100,max:2250,modal:2150},maize:{min:1750,max:1900,modal:1820},
+    chana:{min:5200,max:5600,modal:5400},sarso:{min:5500,max:6100,modal:5800},
+    tomato:{min:1500,max:2500,modal:2100},onion:{min:1400,max:2200,modal:1850},
+    potato:{min:900,max:1300,modal:1100},moong:{min:6800,max:7400,modal:7100},
+    urad:{min:6200,max:6900,modal:6500},rice:{min:2000,max:2400,modal:2200},
+    soybean:{min:4000,max:4500,modal:4200},cotton:{min:6000,max:6800,modal:6400},
+    bajra:{min:2000,max:2200,modal:2100},jowar:{min:2300,max:2600,modal:2450},
+  };
+  const MSETS = {
+    banda:[{n:'बाँदा',km:8},{n:'अतर्रा',km:22},{n:'चित्रकूट',km:38},{n:'महोबा',km:45},{n:'हमीरपुर',km:52}],
+    lucknow:[{n:'लखनऊ',km:5},{n:'मोहनलालगंज',km:18},{n:'मलिहाबाद',km:24},{n:'काकोरी',km:31},{n:'बाराबंकी',km:42}],
+    kanpur:[{n:'कानपुर',km:6},{n:'उन्नाव',km:28},{n:'फतेहपुर',km:45},{n:'इटावा',km:55},{n:'उरई',km:62}],
+    agra:[{n:'आगरा',km:4},{n:'मथुरा',km:55},{n:'फिरोज़ाबाद',km:40},{n:'एटा',km:72},{n:'अलीगढ़',km:90}],
+    varanasi:[{n:'वाराणसी',km:3},{n:'जौनपुर',km:58},{n:'ग़ाज़ीपुर',km:80},{n:'मिर्ज़ापुर',km:55},{n:'भदोही',km:65}],
+    jhansi:[{n:'झाँसी',km:5},{n:'ललितपुर',km:65},{n:'टीकमगढ़',km:80},{n:'उरई',km:55},{n:'बाँदा',km:90}],
+    gorakhpur:[{n:'गोरखपुर',km:4},{n:'कुशीनगर',km:55},{n:'देवरिया',km:50},{n:'बस्ती',km:60},{n:'महाराजगंज',km:65}],
+    mathura:[{n:'मथुरा',km:4},{n:'आगरा',km:55},{n:'अलीगढ़',km:60},{n:'हाथरस',km:45},{n:'इटावा',km:80}],
+  };
+  const mandis = MSETS[S.district] || MSETS.banda;
+  let best={mandi:'',crop:'',crop_hi:'',price:0};
+  const result = mandis.map((m,mi)=>{
+    const prices = cropKeys.filter(k=>BASE[k]).map(k=>{
+      const b=BASE[k], v=Math.round(Math.sin(mi*7+k.charCodeAt(0))*80);
+      const modal=b.modal+v, prev=b.modal+Math.round(Math.sin(mi*3+k.length)*60);
+      const chg=parseFloat(((modal-prev)/prev*100).toFixed(1));
+      if(modal>best.price) best={mandi:m.n,crop:k,crop_hi:CROPS[k]?.hi||k,price:modal};
+      return{crop:k,hindi_name:CROPS[k]?.hi||k,icon:CROPS[k]?.icon||'🌱',
+        min_price:b.min+v,max_price:b.max+v,modal_price:modal,change_pct:chg,source:'mock'};
+    });
+    return{mandi_name:m.n,district:S.districtLabel||'–',distance_km:m.km,prices};
+  }).filter(m=>m.prices.length);
+  const today=new Date();
+  const mn=['जनवरी','फरवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर'];
+  return{date:`${today.getDate()} ${mn[today.getMonth()]} ${today.getFullYear()}`,mandis:result,best_price:best,total_mandis:result.length,data_source:'Mock (offline)'};
+}
+
+// ── ALL CROPS TAB ──────────────────────────────────────
+let allCropsData = [];
+async function loadAllCrops(){
+  const grid = document.getElementById('all-crops-grid');
+  try{
+    const res = await fetch(`${BACKEND}/prices/all-crops?lat=${S.lat}&lng=${S.lng}`,{signal:AbortSignal.timeout(8000)});
+    const data = await res.json();
+    allCropsData = data.crops || [];
+  }catch(e){
+    // Build from mock
+    allCropsData = Object.keys(CROPS).map(k=>{
+      const BASE={wheat:2150,maize:1820,chana:5400,sarso:5800,tomato:2100,onion:1850,potato:1100,moong:7100,urad:6500,rice:2200,soybean:4200,cotton:6400,bajra:2100,jowar:2450};
+      return{crop:k,hindi_name:CROPS[k].hi,icon:CROPS[k].icon,modal_price:BASE[k]||2000,change_pct:(Math.sin(k.charCodeAt(0))*5).toFixed(1)};
+    });
+  }
+  renderAllCrops(allCropsData);
+}
+function filterCrops(q){
+  const filtered = q
+    ? allCropsData.filter(c => c.hindi_name.includes(q) || c.crop.includes(q.toLowerCase()))
+    : allCropsData;
+  renderAllCrops(filtered);
+}
+function renderAllCrops(list){
+  const grid = document.getElementById('all-crops-grid');
+  if(!list.length){ grid.innerHTML='<div class="empty-wrap" style="grid-column:span 2"><div class="empty-icon">🔍</div><div class="empty-txt">कोई फसल नहीं मिली</div></div>'; return; }
+  grid.innerHTML = list.map(c=>{
+    const isMine = S.crops.includes(c.crop);
+    const chg = parseFloat(c.change_pct||0);
+    const chgCls = chg>0.5?'up':chg<-0.5?'dn':'flat';
+    const chgTxt = chg>0.5?`▲ ${chg}%`:chg<-0.5?`▼ ${Math.abs(chg)}%`:'–';
+    return `<div class="ac-card ${isMine?'my-crop':''}" onclick="toggleMyCrop('${c.crop}',this)">
+      <div class="ac-icon">${c.icon}</div>
+      <div class="ac-name">${c.hindi_name}</div>
+      <div class="ac-price">₹${Math.round(c.modal_price).toLocaleString('en-IN')}</div>
+      <div class="ac-chg ${chgCls}">${chgTxt}</div>
+      <div class="ac-mandi">औसत / क्विंटल</div>
+    </div>`;
+  }).join('');
+}
+function toggleMyCrop(cid){
+  const i = S.crops.indexOf(cid);
+  if(i===-1){ S.crops.push(cid); showToast('✅ '+CROPS[cid]?.hi+' जोड़ी गई!'); }
+  else       { S.crops.splice(i,1); showToast('❌ '+CROPS[cid]?.hi+' हटाई गई'); }
+  persist();
+  renderAllCrops(allCropsData.filter(c=>{ const q=document.querySelector('.search-box')?.value||''; return !q||c.hindi_name.includes(q); }));
+  buildCropBar();
+  document.getElementById('stat-crops').textContent = S.crops.length;
+}
+
+// ── ALERTS ────────────────────────────────────────────
+function saveAlerts(){
+  S.alerts = {
+    morning: document.getElementById('al-morning').checked,
+    spike:   document.getElementById('al-spike').checked,
+    weekly:  document.getElementById('al-weekly').checked,
+  };
+  persist(); showToast('✅ अलर्ट सेटिंग सेव हो गई');
+  // Sync to backend
+  if(S.tid) fetch(`${BACKEND}/users/${S.tid}/alerts?alerts_on=${S.alerts.morning}&alert_spike=${S.alerts.spike}&alert_weekly=${S.alerts.weekly}`,{method:'PATCH'}).catch(()=>{});
+}
+
+// ── PRICE LIMITS ──────────────────────────────────────
+function buildPriceLimits(){
+  const wrap = document.getElementById('price-limits-wrap');
+  if(!S.crops.length){ wrap.innerHTML='<p style="font-size:13px;color:var(--soil2)">पहले कुछ फसलें चुनें।</p>'; return; }
+  wrap.innerHTML = S.crops.slice(0,3).map(k=>{
+    const lim = S.priceLimits[k] || '';
+    return `<div style="margin-bottom:14px">
+      <div class="pl-label">${CROPS[k]?.icon} ${CROPS[k]?.hi} इस भाव से ऊपर जाए तो बताएँ</div>
+      <div class="pl-inputs">
+        <span style="font-size:14px;color:var(--soil2)">₹</span>
+        <input class="pl-input" type="number" id="pl-${k}" value="${lim}" placeholder="भाव लिखें"/>
+        <span style="font-size:12px;color:var(--soil2)">/क्विंटल</span>
+        <button class="pl-btn" onclick="saveLimit('${k}')">सेट</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function saveLimit(k){
+  const val = document.getElementById('pl-'+k)?.value;
+  if(val){ S.priceLimits[k]=parseInt(val); persist(); showToast(`✅ ${CROPS[k]?.hi} अलर्ट ₹${parseInt(val).toLocaleString('en-IN')} पर सेट!`); }
+}
+
+// ── PROFILE ───────────────────────────────────────────
+function updateProfile(){
+  document.getElementById('pf-name').textContent   = S.name+' जी';
+  document.getElementById('pf-loc').textContent    = (S.districtLabel||'–')+', UP';
+  document.getElementById('pf-dist').textContent   = S.districtLabel||'–';
+  document.getElementById('pf-badge').textContent  = S.crops.length+' फसलें';
+  document.getElementById('pf-crops').textContent  = S.crops.map(k=>CROPS[k]?.hi||k).join(', ')||'–';
+  document.getElementById('pf-tid').textContent    = S.tid||'–';
+}
+
+// ── TAB SWITCHING ─────────────────────────────────────
+const TAB_SCREEN = {bhav:'screen-main',sabji:'screen-sabji',alert:'screen-alert',profile:'screen-profile'};
+function switchTab(tab){
+  showScreen(TAB_SCREEN[tab]);
+  for(let i=1;i<=4;i++){
+    ['bhav','sabji','alert','profile'].forEach(t=>{
+      const el=document.getElementById(`bn${i}-${t}`);
+      if(el) el.classList.toggle('active', t===tab);
+    });
+  }
+  if(tab==='sabji') loadAllCrops();
+  if(tab==='alert') buildPriceLimits();
+  if(tab==='profile') updateProfile();
+}
+
+// ── PERSIST ───────────────────────────────────────────
+function persist(){ localStorage.setItem('mm3', JSON.stringify(S)); }
+
+function confirmReset(){
+  if(confirm('प्रोफाइल मिटाएँ और फिर से शुरू करें?')){
+    localStorage.removeItem('mm3');
+    location.reload();
+  }
+}
+</script>
+</body>
+</html>
